@@ -3,3 +3,4 @@ public/
 hugo.exe
 .idea/inspectionProfiles/
 .idea/workspace.xml
+/node_modules/

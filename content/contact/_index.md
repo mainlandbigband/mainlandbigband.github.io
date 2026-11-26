@@ -7,23 +7,23 @@ date: 2020-03-21T14:16:01+13:00
 You can email us here, or find out how to get in touch by phone below.
 
 <form id="contact-form" action="javascriptrequired" method="POST">
-      <div class="form-group">
-            <label for="nameField">Your name:</label>
+      <div class="mb-3">
+            <label for="nameField" class="form-label">Your name:</label>
             <input id="nameField" class="form-control" type="text" name="name" placeholder="Joseph Bloggs" required>
       </div>
         <input name="_formsubmit_id" type="text" style="display:none">
-      <div class="form-group">
-        <label for="emailField">Your email:</label>
+      <div class="mb-3">
+        <label for="emailField" class="form-label">Your email:</label>
         <input id="emailField" class="form-control" type="email" name="_replyto" placeholder="joebloggs@example.com" required>
       </div>
-      <div class="form-group">
-        <label for="messageField">Your message:</label>
+      <div class="mb-3">
+        <label for="messageField" class="form-label">Your message:</label>
         <textarea id="messageField" class="form-control" name="message" placeholder="Your message" rows="3" required></textarea>
       </div>
       <input type="hidden" name="_subject" value="New email from website" />
       <input type="hidden" name="_redirect" value="//mainlandbigband.co.nz/contact/thanks/" />
-      <div class="form-group">
-            <label>Captcha challenge (this stops spam):</label>
+      <div class="mb-3">
+            <label class="form-label">Captcha challenge (this stops spam):</label>
             <div id="cf-turnstile"></div>
       </div>
       <input type="submit" value="Send">
