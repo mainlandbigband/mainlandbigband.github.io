@@ -1,6 +1,10 @@
 ---
 title: "Gigs"
 date: 2026-01-25T19:01:01+13:00
+outputs:
+  - HTML
+  - RSS
+  - CALENDAR
 ---
 
 We perform regular dance evenings across Canterbury. Each dance lasts around three hours and normally costs only $10 -- great value for such a lot of entertainment!

@@ -1,0 +1,112 @@
+{{- define "ics-prop" -}}
+  {{- $val := replace .val "\\" "\\\\" -}}
+  {{- $val = replace $val ";" "\\;" -}}
+  {{- $val = replace $val "," "\\," -}}
+  {{- $val = $val | replaceRE `\r\n|\r|\n` `\n` -}}
+  {{- $line := printf "%s:%s" .key $val -}}
+  {{- $max := 65 -}}
+  {{- $len := strings.RuneCount $line -}}
+  {{- if le $len $max -}}
+    {{- $line -}}
+  {{- else -}}
+    {{- slicestr $line 0 $max -}}
+    {{- $pos := $max -}}
+    {{- range seq 1 200 -}}
+      {{- if lt $pos $len -}}
+        {{- $end := add $pos 64 -}}
+        {{- if gt $end $len -}}{{- $end = $len -}}{{- end -}}
+        {{- printf "\r\n %s" (slicestr $line $pos $end) -}}
+        {{- $pos = $end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- printf "\r\n" -}}
+{{- end -}}
+{{- $crlf := "\r\n" -}}
+{{- printf "BEGIN:VCALENDAR%s" $crlf -}}
+{{- printf "VERSION:2.0%s" $crlf -}}
+{{- printf "PRODID:-//Mainland Big Band//Gigs Calendar//EN%s" $crlf -}}
+{{- printf "CALSCALE:GREGORIAN%s" $crlf -}}
+{{- printf "METHOD:PUBLISH%s" $crlf -}}
+{{- printf "X-WR-CALNAME:Mainland Big Band Gigs%s" $crlf -}}
+{{- template "ics-prop" (dict "key" "X-WR-CALDESC" "val" "Upcoming and recent performances by the Mainland Big Band across Canterbury, New Zealand.") -}}
+{{- printf "X-WR-TIMEZONE:Pacific/Auckland%s" $crlf -}}
+{{- printf "X-PUBLISHED-TTL:PT12H%s" $crlf -}}
+{{- printf "REFRESH-INTERVAL;VALUE=DURATION:PT12H%s" $crlf -}}
+{{- $dtstamp := now.UTC.Format "20060102T150405Z" -}}
+{{- $cutoff := now.AddDate 0 -3 0 -}}
+{{- range where .Data.Pages.ByDate "Date" ">=" $cutoff -}}
+  {{- $cancelled := false -}}
+  {{- with .Params.tags -}}
+    {{- if in . "cancelled" -}}
+      {{- $cancelled = true -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $uid := printf "%s@mainlandbigband.co.nz" (replace (trim .RelPermalink "/") "/" "-") -}}
+  {{- $start := .Date.UTC.Format "20060102T150405Z" -}}
+  {{- $end := (time (add .Date.Unix 9000)).UTC.Format "20060102T150405Z" -}}
+  {{- $where := .Params.where | default "TBA" -}}
+  {{- $summary := printf "Mainland Big Band at %s" $where -}}
+  {{- if $cancelled -}}
+    {{- $summary = printf "CANCELLED: %s" $summary -}}
+  {{- end -}}
+  {{- $location := $where -}}
+  {{- with .Params.googleid -}}
+    {{- with index $.Site.Data.places . -}}
+      {{- $parts := slice $where -}}
+      {{- with .streetAddress -}}{{- $parts = $parts | append . -}}{{- end -}}
+      {{- with .addressLocality -}}{{- $parts = $parts | append . -}}{{- end -}}
+      {{- $regionCode := slice -}}
+      {{- with .addressRegion -}}{{- $regionCode = $regionCode | append . -}}{{- end -}}
+      {{- with .postalCode -}}{{- $regionCode = $regionCode | append . -}}{{- end -}}
+      {{- if gt (len $regionCode) 0 -}}{{- $parts = $parts | append (delimit $regionCode " ") -}}{{- end -}}
+      {{- with .addressCountry -}}{{- $parts = $parts | append . -}}{{- end -}}
+      {{- $location = delimit $parts ", " -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $intro := "If you are looking for music that you recognise and enjoy then the Mainland Big Band has it." -}}
+  {{- $body := trim (.Plain | htmlUnescape) " \t\r\n" -}}
+  {{- $descParts := slice -}}
+  {{- if $cancelled -}}
+    {{- if ne $body "" -}}
+      {{- $descParts = $descParts | append $body -}}
+    {{- else -}}
+      {{- $descParts = $descParts | append "This gig has been cancelled." -}}
+    {{- end -}}
+  {{- else -}}
+    {{- if ne $body "" -}}
+      {{- $descParts = $descParts | append (printf "%s %s" $intro $body) -}}
+    {{- else -}}
+      {{- $descParts = $descParts | append (printf "%s %s" $intro "Join us for an evening of rock, pop, ballads and jazz. Dancers and non-dancers are all welcome!") -}}
+    {{- end -}}
+    {{- $price := 10 -}}
+    {{- if isset .Params "price" -}}{{- $price = .Params.price -}}{{- end -}}
+    {{- if eq (printf "%v" $price) "0" -}}
+      {{- $descParts = $descParts | append "Entry: Free" -}}
+    {{- else -}}
+      {{- $descParts = $descParts | append (printf "Entry: $%v" $price) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $descParts = $descParts | append (printf "Details: %s" .Permalink) -}}
+  {{- $description := delimit $descParts "\n\n" -}}
+  {{- printf "BEGIN:VEVENT%s" $crlf -}}
+  {{- printf "UID:%s%s" $uid $crlf -}}
+  {{- printf "DTSTAMP:%s%s" $dtstamp $crlf -}}
+  {{- printf "DTSTART:%s%s" $start $crlf -}}
+  {{- printf "DTEND:%s%s" $end $crlf -}}
+  {{- template "ics-prop" (dict "key" "SUMMARY" "val" $summary) -}}
+  {{- template "ics-prop" (dict "key" "LOCATION" "val" $location) -}}
+  {{- template "ics-prop" (dict "key" "DESCRIPTION" "val" $description) -}}
+  {{- printf "URL:%s%s" .Permalink $crlf -}}
+  {{- if $cancelled -}}
+    {{- printf "STATUS:CANCELLED%s" $crlf -}}
+    {{- printf "SEQUENCE:1%s" $crlf -}}
+    {{- printf "TRANSP:TRANSPARENT%s" $crlf -}}
+  {{- else -}}
+    {{- printf "STATUS:CONFIRMED%s" $crlf -}}
+    {{- printf "SEQUENCE:0%s" $crlf -}}
+    {{- printf "TRANSP:OPAQUE%s" $crlf -}}
+  {{- end -}}
+  {{- printf "END:VEVENT%s" $crlf -}}
+{{- end -}}
+{{- printf "END:VCALENDAR%s" $crlf -}}
